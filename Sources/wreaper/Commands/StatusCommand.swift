@@ -22,7 +22,7 @@ struct StatusCommand: AsyncParsableCommand {
         }
 
         let enumerator = NSWorkspaceAppEnumerator()
-        let inspector = AXWindowInspector()
+        let inspector = SpaceAwareWindowInspector()
 
         let apps = await enumerator.enumerate()
 

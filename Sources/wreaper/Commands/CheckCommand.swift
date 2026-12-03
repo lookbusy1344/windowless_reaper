@@ -26,7 +26,7 @@ struct CheckCommand: AsyncParsableCommand {
         let engine = ReaperEngine(
             config: config,
             enumerator: enumerator,
-            inspector: AXWindowInspector(),
+            inspector: SpaceAwareWindowInspector(),
             terminator: NSRunningApplicationTerminator(),
             clock: SystemClock(),
             sleepWake: NoopSleepWake(),

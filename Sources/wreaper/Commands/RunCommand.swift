@@ -106,7 +106,7 @@ struct RunCommand: AsyncParsableCommand {
         ReaperEngine(
             config: config,
             enumerator: NSWorkspaceAppEnumerator(),
-            inspector: AXWindowInspector(),
+            inspector: SpaceAwareWindowInspector(),
             terminator: NSRunningApplicationTerminator(),
             clock: SystemClock(),
             sleepWake: CompositeSleepWakeObserver([NSWorkspaceSleepWake(), IOKitSleepWake()]),

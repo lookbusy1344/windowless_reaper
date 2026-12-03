@@ -100,10 +100,7 @@ public final class SystemPowerPressure: PowerPressureObserver {
     }
 
     private static func currentPowerSource() -> PowerSource {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else {
-            return .unknown
-        }
-        guard let providing = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String? else {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(), let providing = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String? else {
             return .unknown
         }
         switch providing {

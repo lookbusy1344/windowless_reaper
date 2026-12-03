@@ -69,7 +69,7 @@ struct ConfigCommand: AsyncParsableCommand {
             try await CLIPermissions.requireAccessibility()
 
             let enumerator = NSWorkspaceAppEnumerator()
-            let inspector = AXWindowInspector()
+            let inspector = SpaceAwareWindowInspector()
             let apps = await enumerator.enumerate()
 
             var states: [pid_t: WindowState] = [:]

@@ -34,7 +34,7 @@ struct ClearCommand: AsyncParsableCommand {
         try await CLIPermissions.requireAccessibility()
 
         let enumerator = NSWorkspaceAppEnumerator()
-        let inspector = AXWindowInspector()
+        let inspector = SpaceAwareWindowInspector()
         let terminator = NSRunningApplicationTerminator()
 
         let candidates = await buildAllowlistedCandidates(
