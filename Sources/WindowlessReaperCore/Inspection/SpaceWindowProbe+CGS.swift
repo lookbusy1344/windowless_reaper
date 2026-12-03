@@ -1,40 +1,51 @@
 import CoreGraphics
 import Foundation
 
-/// Private SkyLight calls. No public API reports Space membership of a window.
+/// Private SkyLight calls, re-exported by CoreGraphics. No public API reports
+/// Space membership or ordering of another process's window.
 @_silgen_name("CGSMainConnectionID")
 private func CGSMainConnectionID() -> Int32
 
 @_silgen_name("CGSCopySpacesForWindows")
 private func CGSCopySpacesForWindows(_: Int32, _: Int32, _: CFArray) -> Unmanaged<CFArray>?
 
-/// Real `SpaceWindowProbe` backed by the window server.
-///
-/// Lists the process's normal-level windows across all Spaces, then keeps
-/// those the window server places in a Space. Excluded from the coverage gate
-/// with the other system wrappers.
-public struct CGSSpaceWindowProbe: SpaceWindowProbe {
+@_silgen_name("CGSWindowIsOrderedIn")
+private func CGSWindowIsOrderedIn(_: Int32, _: CGWindowID, _: UnsafeMutablePointer<DarwinBoolean>) -> CGError
+
+/// Real `WindowServerSource` backed by the window server.
+public struct CGSWindowServerSource: WindowServerSource {
     /// `kCGSAllSpacesMask`: current, other and full-screen Spaces.
     private static let allSpacesMask: Int32 = 0x7
-    /// Window layer of ordinary document windows (`kCGNormalWindowLevel`).
-    private static let normalWindowLayer = Int(CGWindowLevelForKey(.normalWindow))
 
     public init() {}
 
-    public func windowsInAnySpace(pid: pid_t) -> Int {
+    public func windows(ownedBy pid: pid_t) -> [WindowServerWindow] {
         let options: CGWindowListOption = [.optionAll, .excludeDesktopElements]
         guard let windows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
-            return 0
+            return []
         }
         let connection = CGSMainConnectionID()
         return windows
             .filter { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid }
-            .filter { ($0[kCGWindowLayer as String] as? Int) == Self.normalWindowLayer }
-            .compactMap { $0[kCGWindowNumber as String] as? CGWindowID }
-            .count { windowID in
-                let spaces = CGSCopySpacesForWindows(connection, Self.allSpacesMask, [windowID] as CFArray)?
-                    .takeRetainedValue() as? [Int]
-                return !(spaces ?? []).isEmpty
+            .compactMap { info in
+                guard let id = info[kCGWindowNumber as String] as? CGWindowID,
+                      let layer = info[kCGWindowLayer as String] as? Int
+                else { return nil }
+                return WindowServerWindow(
+                    layer: layer,
+                    spaceIDs: Self.spaces(of: id, connection: connection),
+                    isOrderedIn: Self.isOrderedIn(id, connection: connection)
+                )
             }
+    }
+
+    private static func spaces(of id: CGWindowID, connection: Int32) -> [Int] {
+        CGSCopySpacesForWindows(connection, allSpacesMask, [id] as CFArray)?.takeRetainedValue() as? [Int] ?? []
+    }
+
+    /// A failed query reads as ordered in, so the window keeps its app alive.
+    private static func isOrderedIn(_ id: CGWindowID, connection: Int32) -> Bool {
+        var orderedIn: DarwinBoolean = false
+        return CGSWindowIsOrderedIn(connection, id, &orderedIn) != .success || orderedIn.boolValue
     }
 }

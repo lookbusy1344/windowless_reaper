@@ -1,9 +1,6 @@
 import Foundation
 
-/// Counts a process's windows that belong to at least one Space.
-///
-/// Every real window (on screen, minimised or on another Space) belongs to a
-/// Space. Ordered-out and placeholder windows belong to none.
+/// Counts a process's open windows that belong to at least one Space.
 public protocol SpaceWindowProbe: Sendable {
     func windowsInAnySpace(pid: pid_t) -> Int
 }
@@ -21,7 +18,7 @@ public struct SpaceAwareWindowInspector: WindowInspector {
     /// Defaults to the production pair: Accessibility, corrected by the window server.
     public init(
         base: any WindowInspector = AXWindowInspector(),
-        probe: any SpaceWindowProbe = CGSSpaceWindowProbe()
+        probe: any SpaceWindowProbe = WindowServerSpaceProbe()
     ) {
         self.base = base
         self.probe = probe
