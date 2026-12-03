@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Ad-hoc sign with a stable identifier so Accessibility grant persists across
-# rebuilds. The identifier — not the path — is what TCC uses to remember the
-# Accessibility decision, so signing with the same `--identifier` keeps the
-# grant intact across `swift build -c release` iterations.
+# Ad-hoc sign with a stable identifier. An ad-hoc signature has no
+# certificate, so macOS ties the Accessibility grant to the code hash: every
+# rebuild needs the grant redone (see scripts/install.sh).
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."

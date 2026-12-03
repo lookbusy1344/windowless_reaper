@@ -2,9 +2,10 @@
 
 Three modes are supported:
 
-1. **Local dev** — ad-hoc signature, stable identifier so the Accessibility
-   grant survives rebuilds. `scripts/sign.sh` covers this; no Apple Developer
-   account required.
+1. **Local dev** — ad-hoc signature with a stable identifier.
+   `scripts/sign.sh` covers this; no Apple Developer account required. The
+   Accessibility grant is tied to the build's code hash, so each rebuild needs
+   it redone.
 2. **Ad-hoc tag release (CI)** — push a `v*` tag and the
    `.github/workflows/release.yml` workflow builds, ad-hoc signs, and publishes
    a GitHub Release. No Apple Developer account, no secrets. See below.

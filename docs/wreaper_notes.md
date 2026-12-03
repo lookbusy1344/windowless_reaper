@@ -45,12 +45,15 @@ wreaper permissions check
 
 ### Path and signing rules
 
-- The Accessibility grant is tied to the installed binary path.
 - Keep the installed path stable across updates.
 - Keep the code-signing identifier stable across updates.
-
-If both stay stable, replacing the binary in place should not require
-re-granting Accessibility.
+- An ad-hoc signature has no certificate, so macOS ties the Accessibility
+  grant to the build's code hash. Every rebuild needs the grant redone:
+  remove `wreaper` from the Accessibility list, add the installed path again,
+  then restart the agent.
+- `wreaper permissions check` run from a terminal reports the terminal's
+  grant, not the daemon's. A daemon without the grant logs
+  `AX windows query failed ... -25211` every tick and reaps nothing.
 
 ## One-shot CLI usage
 
@@ -198,12 +201,12 @@ codesign --verify --strict --verbose=4 .build/release/wreaper
 
 ### 2. Replace the installed binary
 
-Replace the binary at the same installed path you originally granted in
-Accessibility settings. Remove the old file first. Overwriting it in place
-keeps the inode, the kernel's cached code signature no longer matches, and
-launchd's next spawn fails with `OS_REASON_CODESIGNING`.
+Replace the binary at the same installed path. Remove the old file first:
+the running daemon still maps it, and rewriting a mapped signed executable in
+place gets that process killed.
 
-`scripts/install.sh [dir]` does this, plus the build, signing and restart:
+`scripts/install.sh [dir]` does this, plus the build, signing and restart. It
+waits for the agent to come up and prints the Accessibility re-grant steps:
 
 ```bash
 scripts/install.sh                         # /usr/local/bin
@@ -219,8 +222,8 @@ sudo install -m 755 .build/release/wreaper /usr/local/bin/wreaper
 
 ### 3. Restart the loaded agent
 
-`launchd` keeps the old inode open until you bounce the job. After replacing
-the binary, restart the job:
+`launchd` keeps the old binary running until you bounce the job. After
+replacing the binary, restart the job:
 
 ```bash
 launchctl kickstart -k gui/$(id -u)/com.user.windowless-reaper
@@ -236,8 +239,13 @@ launchctl print gui/$(id -u)/com.user.windowless-reaper
 tail -n 50 ~/Library/Logs/windowless-reaper.log
 ```
 
-If the installed path and code-signing identifier remain stable, you should not
-need to re-grant Accessibility after the update.
+The first spawn after a replacement can fail with `OS_REASON_CODESIGNING`
+(launch constraint violation). launchd retries after about 10 s and the retry
+succeeds.
+
+Re-grant Accessibility for the new build (see "Path and signing rules"), then
+restart the agent again. Check the log afterwards: no
+`AX windows query failed ... -25211` lines means the daemon has access.
 
 ## Monitoring and inspection
 

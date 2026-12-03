@@ -316,12 +316,16 @@ First-time daemon install:
 Updating the daemon after a rebuild:
 
 1. Run `scripts/install.sh [dir]` with the same install directory. It
-   rebuilds, signs, removes the old binary, installs the new one and restarts
-   the agent.
-2. Confirm the agent is running and logging normally.
-
-If the install path and signing identifier stay stable, you should not need
-to re-grant Accessibility on update.
+   rebuilds, signs, removes the old binary, installs the new one, restarts
+   the agent and waits for it to come up.
+2. Re-grant Accessibility: remove `wreaper` from System Settings → Privacy &
+   Security → Accessibility, add the installed path again, then
+   `launchctl kickstart -k gui/$(id -u)/com.user.windowless-reaper`. An
+   ad-hoc signature ties the grant to the build's code hash, so every rebuild
+   needs this.
+3. Confirm the log has no `AX windows query failed ... -25211` lines.
+   `wreaper permissions check` from a terminal reports the terminal's grant,
+   not the daemon's.
 
 ```bash
 wreaper install --user                  # write & load ~/Library/LaunchAgents/com.user.windowless-reaper.plist
