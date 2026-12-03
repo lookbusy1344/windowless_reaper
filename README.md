@@ -63,9 +63,8 @@ toolchain. Editing/browsing there is fine, but builds and tests go through
 `swift`, and never commit generated `.xcodeproj`/`.xcworkspace`/scheme files.
 
 ```bash
-scripts/dev-build.sh -c release              # build, stamping the live git version
-scripts/sign.sh                              # ad-hoc sign with a stable identifier
-cp .build/release/wreaper /usr/local/bin/    # or $(brew --prefix)/bin
+scripts/install.sh                           # build, sign, install to /usr/local/bin
+                                             # (or: scripts/install.sh "$(brew --prefix)/bin")
 wreaper config init                          # writes ~/.config/windowless-reaper/config.toml
 ```
 
@@ -316,10 +315,10 @@ First-time daemon install:
 
 Updating the daemon after a rebuild:
 
-1. Rebuild and sign the new binary.
-2. Replace the binary at the same installed path.
-3. Restart the running agent with `launchctl kickstart -k gui/$(id -u)/<label>`.
-4. Confirm the agent is running and logging normally.
+1. Run `scripts/install.sh [dir]` with the same install directory. It
+   rebuilds, signs, removes the old binary, installs the new one and restarts
+   the agent.
+2. Confirm the agent is running and logging normally.
 
 If the install path and signing identifier stay stable, you should not need
 to re-grant Accessibility on update.
@@ -352,9 +351,7 @@ line per hour is plenty for a 72hr window without drowning the log.
 1. **Install the daemon** (build + sign + load).
 
 ```bash
-scripts/dev-build.sh -c release
-scripts/sign.sh
-cp .build/release/wreaper "$(brew --prefix)/bin/"
+scripts/install.sh "$(brew --prefix)/bin"
 wreaper install --user
 ```
 

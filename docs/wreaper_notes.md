@@ -196,21 +196,25 @@ scripts/sign.sh
 codesign --verify --strict --verbose=4 .build/release/wreaper
 ```
 
-### 2. Replace the installed binary in place
+### 2. Replace the installed binary
 
 Replace the binary at the same installed path you originally granted in
-Accessibility settings.
+Accessibility settings. Remove the old file first. Overwriting it in place
+keeps the inode, the kernel's cached code signature no longer matches, and
+launchd's next spawn fails with `OS_REASON_CODESIGNING`.
 
-Example using `/usr/local/bin`:
+`scripts/install.sh [dir]` does this, plus the build, signing and restart:
 
 ```bash
-cp .build/release/wreaper /usr/local/bin/
+scripts/install.sh                         # /usr/local/bin
+scripts/install.sh "$(brew --prefix)/bin"
 ```
 
-Example using Homebrew's prefix:
+By hand:
 
 ```bash
-cp .build/release/wreaper "$(brew --prefix)/bin/"
+sudo rm -f /usr/local/bin/wreaper
+sudo install -m 755 .build/release/wreaper /usr/local/bin/wreaper
 ```
 
 ### 3. Restart the loaded agent
