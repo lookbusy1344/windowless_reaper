@@ -29,9 +29,9 @@ window visibility checks and polite termination path used by the engine.
 macOS does not expose a supported CLI for granting Accessibility access, so the
 grant must be done in the GUI:
 
-1. Open `System Settings`.
+1. Open `Settings`.
 2. Open `Privacy & Security`.
-3. Open `Accessibility`.
+3. Open `Device control and data access`.
 4. Add the exact on-disk `wreaper` binary path you intend to run, for example
    `/usr/local/bin/wreaper`.
 
@@ -139,7 +139,7 @@ cp .build/release/wreaper "$(brew --prefix)/bin/"
 
 ### 3. Grant Accessibility to that exact installed path
 
-Grant permission in `System Settings -> Privacy & Security -> Accessibility`
+Grant permission in `Settings -> Privacy & Security -> Device control and data access`
 for the path you installed in step 2.
 
 ### 4. Verify Accessibility from the CLI

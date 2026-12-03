@@ -77,7 +77,7 @@ the better starting point than editing from scratch: it inspects the current
 running apps and emits a starter config.
 
 Grant Accessibility permission once:
-*System Settings → Privacy & Security → Accessibility → +* and add the
+*Settings → Privacy & Security → Device control and data access → +* and add the
 absolute path to `wreaper`. macOS does not expose this via API. Verify with:
 
 ```bash
@@ -518,7 +518,7 @@ codesign -dv /usr/local/bin/wreaper 2>&1 | grep Identifier
 launchctl bootout gui/$(id -u)/com.user.windowless-reaper 2>/dev/null
 
 # 3. remove any existing "wreaper" entry in
-#    System Settings → Privacy & Security → Accessibility (use the "−"
+#    Settings → Privacy & Security → Device control and data access (use the "−"
 #    button). tccutil cannot target wreaper — it is a bare CLI binary
 #    with no bundle identifier, so `tccutil reset Accessibility
 #    com.user.windowless-reaper` returns OSStatus -10814.

@@ -51,7 +51,7 @@ for ((elapsed = 0; elapsed < START_TIMEOUT_SECONDS; elapsed++)); do
         cat <<MSG
 
 Re-grant Accessibility for this build:
-  System Settings > Privacy & Security > Accessibility
+  Settings > Privacy & Security > Device control and data access
   remove 'wreaper', add $dest, then run:
   launchctl kickstart -k $service
 Without it the log shows 'AX windows query failed ... -25211' and nothing is reaped.
