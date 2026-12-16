@@ -88,9 +88,19 @@ public struct AXWindowInspector: WindowInspector {
             return nil
         }
         guard status == .success, let value = raw as? Bool else {
-            logger.warning("AX minimised query failed pid=\(pid) status=\(status)")
+            logger.log(
+                level: Self.minimisedReadFailureLevel(status),
+                "AX minimised query failed pid=\(pid) status=\(status)"
+            )
             return nil
         }
         return value
+    }
+
+    /// For a few seconds after a display wake, a window can report that it
+    /// has no `kAXMinimizedAttribute`. The caller treats the window as
+    /// visible, which blocks eviction, so this failure logs at debug level.
+    public static func minimisedReadFailureLevel(_ status: AXError) -> Logger.Level {
+        status == .attributeUnsupported ? .debug : .warning
     }
 }
