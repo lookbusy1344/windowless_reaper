@@ -31,7 +31,7 @@ grant must be done in the GUI:
 
 1. Open `Settings`.
 2. Open `Privacy & Security`.
-3. Open `Device control and data access`.
+3. Open `System & App Protection Override`.
 4. Add the exact on-disk `wreaper` binary path you intend to run, for example
    `/usr/local/bin/wreaper`.
 
@@ -139,7 +139,7 @@ cp .build/release/wreaper "$(brew --prefix)/bin/"
 
 ### 3. Grant Accessibility to that exact installed path
 
-Grant permission in `Settings -> Privacy & Security -> Device control and data access`
+Grant permission in `Settings -> Privacy & Security -> System & App Protection Override`
 for the path you installed in step 2.
 
 ### 4. Verify Accessibility from the CLI

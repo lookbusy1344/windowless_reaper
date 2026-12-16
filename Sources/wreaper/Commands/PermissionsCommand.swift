@@ -25,7 +25,7 @@ struct PermissionsCommand: AsyncParsableCommand {
                 print("accessibility: granted")
             } else {
                 print("accessibility: not granted")
-                print("grant by adding the binary above in Settings → Privacy & Security → Device control and data access.")
+                print("grant by adding the binary above in Settings → Privacy & Security → System & App Protection Override.")
                 throw ExitCode(1)
             }
         }
