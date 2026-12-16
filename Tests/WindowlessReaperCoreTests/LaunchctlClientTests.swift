@@ -121,7 +121,7 @@ struct LaunchctlClientTests {
     }
 
     @Test("cancellation propagates to a stalled runner")
-    func cancellationPropagates() async throws {
+    func cancellationPropagates() async {
         let runner = LaunchctlCancelAwareRunner()
         let client = SystemLaunchctlClient(runner: runner)
 

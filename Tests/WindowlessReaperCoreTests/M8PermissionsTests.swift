@@ -34,7 +34,7 @@ struct M8PermissionsTests {
     }
 
     @Test("runRefusesWithoutAXTrust: untrusted probe throws accessibilityNotGranted")
-    func runRefusesWithoutAXTrust() async throws {
+    func runRefusesWithoutAXTrust() async {
         let probe = FakeProbe(trusted: false)
         await #expect(throws: PermissionError.accessibilityNotGranted) {
             try await Bootstrap.requireAXTrust(probe: probe)
