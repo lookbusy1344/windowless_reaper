@@ -15,6 +15,9 @@ public actor ReaperEngine {
     let clock: any Clock
     let sleepWake: any SleepWakeObserver
     let powerState: any SystemPowerStateObserver
+    /// Drives the hardware recheck while the engine waits for a wake or
+    /// screen-on transition. Nil disables the recheck.
+    let recheckClock: (any Clock)?
     let pressure: any PowerPressureObserver
     let checkpointer: (any Checkpointer)?
     let permissionProbe: (any PermissionProbe)?
@@ -37,6 +40,11 @@ public actor ReaperEngine {
     /// wall-hour is enough to bound a 72hr soak log without drowning it.
     static let healthLogInterval: Swift.Duration = .seconds(3600)
 
+    /// Interval of the display-state recheck while the engine waits for a
+    /// wake or screen-on transition. Bounds the delay after a missed
+    /// notification. The timer fires only in full wake or dark wake.
+    public static let wakeRecheckInterval = Duration(seconds: 60)
+
     /// Last observed instants, used to detect implicit suspensions. Nil
     /// before the first tick — that tick has no baseline and runs normally.
     var lastTickSuspending: SuspendingClock.Instant?
@@ -53,6 +61,7 @@ public actor ReaperEngine {
         clock: any Clock,
         sleepWake: any SleepWakeObserver,
         powerState: any SystemPowerStateObserver,
+        recheckClock: (any Clock)? = nil,
         pressure: (any PowerPressureObserver)? = nil,
         checkpointer: (any Checkpointer)? = nil,
         permissionProbe: (any PermissionProbe)? = nil,
@@ -68,6 +77,7 @@ public actor ReaperEngine {
         self.clock = clock
         self.sleepWake = sleepWake
         self.powerState = powerState
+        self.recheckClock = recheckClock
         // Default to nominal pressure for callers that opt out of adaptive policy.
         self.pressure = pressure ?? StaticPressureObserver(.nominal)
         self.checkpointer = checkpointer

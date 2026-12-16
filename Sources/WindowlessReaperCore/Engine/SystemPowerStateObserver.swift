@@ -15,6 +15,11 @@ public protocol SystemPowerStateObserver: Sendable {
     /// internal waiter — no leak on `Task` cancel.
     func transitions() -> AsyncStream<Bool>
 
+    /// Reads the display state from the hardware and emits a transition if
+    /// it differs from the cached state. Recovers a missed screen
+    /// notification.
+    func refresh()
+
     func start() async
     func stop() async
 }

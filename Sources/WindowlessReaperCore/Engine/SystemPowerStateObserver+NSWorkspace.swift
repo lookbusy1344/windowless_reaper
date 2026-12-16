@@ -36,8 +36,7 @@ public final class NSWorkspaceScreenWake: SystemPowerStateObserver {
         // samples the main display: on a multi-display setup where a secondary
         // is asleep at launch we seed "visible". Known limitation — it
         // self-corrects on the next screensDidSleep notification.
-        let asleep = CGDisplayIsAsleep(CGMainDisplayID()) != 0
-        state = Mutex(State(visible: !asleep))
+        state = Mutex(State(visible: Self.mainDisplayAwake()))
         self.logger = logger
     }
 
@@ -61,6 +60,18 @@ public final class NSWorkspaceScreenWake: SystemPowerStateObserver {
                 self?.state.withLock { $0.waiters[id] = nil }
             }
         }
+    }
+
+    public func refresh() {
+        let awake = Self.mainDisplayAwake()
+        if awake != isUserVisible() {
+            logger.warning("display state differs from last screen notification — notification missed video=\(awake ? "on" : "off")")
+        }
+        transition(to: awake)
+    }
+
+    private static func mainDisplayAwake() -> Bool {
+        CGDisplayIsAsleep(CGMainDisplayID()) == 0
     }
 
     public func start() async {

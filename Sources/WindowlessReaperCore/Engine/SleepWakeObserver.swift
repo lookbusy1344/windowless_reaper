@@ -28,6 +28,11 @@ public protocol SleepWakeObserver: Sendable {
     /// in flight when the transition arrives.
     func transitions() -> AsyncStream<Bool>
 
+    /// Marks the system awake and arms the grace tick, as a wake
+    /// notification does. The engine calls this when the display is on
+    /// while the sleep flag is still set: a wake notification was missed.
+    func clearAsleep() async
+
     func start() async
     func stop() async
 }

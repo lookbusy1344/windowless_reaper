@@ -7,15 +7,42 @@ import Foundation
 /// together.
 extension ReaperEngine {
     func waitUntilVisible() async {
-        for await visible in powerState.transitions() where visible {
-            return
-        }
+        await waitForTrue(powerState.transitions())
     }
 
     func waitUntilAwake() async {
-        for await awake in sleepWake.transitions() where awake {
-            return
+        await waitForTrue(sleepWake.transitions())
+    }
+
+    /// Returns on the first `true` from `transitions`, or on cancellation.
+    /// While it waits, `recheckHardware()` runs on each `recheckClock` tick,
+    /// so a missed notification delays the engine by one recheck interval.
+    private func waitForTrue(_ transitions: AsyncStream<Bool>) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                for await value in transitions where value {
+                    return
+                }
+            }
+            if let recheckClock {
+                group.addTask { [self] in
+                    for await _ in recheckClock.tickStream(interval: Self.wakeRecheckInterval) {
+                        await recheckHardware()
+                    }
+                }
+            }
+            await group.next()
+            group.cancelAll()
         }
+    }
+
+    /// Reads the display state from the hardware. A display that is on
+    /// proves a full wake, so a sleep flag that is still set is stale.
+    func recheckHardware() async {
+        powerState.refresh()
+        guard powerState.isUserVisible(), await sleepWake.isAsleep() else { return }
+        logger.warning("display on while marked asleep — wake notification missed, clearing sleep flag")
+        await sleepWake.clearAsleep()
     }
 
     func runVisibleEpoch(cliDryRun: Bool) async {

@@ -97,14 +97,22 @@ public final class NSWorkspaceSleepWake: SleepWakeObserver {
         }
     }
 
+    public func clearAsleep() async {
+        markAwake()
+    }
+
     private func handleWake() {
+        markAwake()
+        logger.notice("system wake — next tick will be skipped (AX grace period)")
+    }
+
+    private func markAwake() {
         let waiters = state.withLock { s -> [AsyncStream<Bool>.Continuation] in
             let changed = s.asleep
             s.asleep = false
             s.graceTickPending = true
             return changed ? Array(s.waiters.values) : []
         }
-        logger.notice("system wake — next tick will be skipped (AX grace period)")
         for w in waiters {
             w.yield(true)
         }

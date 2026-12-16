@@ -104,3 +104,35 @@ struct IOKitSleepWakeTransitionTests {
         #expect(observer.isAsleep() == false)
     }
 }
+
+@Suite("IOKitSleepWake clearAsleep", .timeLimit(.minutes(1)))
+struct IOKitClearAsleepTests {
+    @Test("IOKit: clears the sleep flag, arms the grace tick, notifies subscribers")
+    func iokitClearsSleep() async {
+        let observer = IOKitSleepWake()
+        observer.process(message: .willSleep)
+        _ = observer.consumeGraceTick()
+        var iterator = observer.transitions().makeAsyncIterator()
+        #expect(await iterator.next() == false)
+
+        await observer.clearAsleep()
+
+        #expect(observer.isAsleep() == false)
+        #expect(observer.consumeGraceTick() == true)
+        #expect(await iterator.next() == true)
+    }
+
+    @Test("IOKit: a later willSleep is still delivered after clearAsleep")
+    func iokitSleepAfterClear() async {
+        let observer = IOKitSleepWake()
+        observer.process(message: .willSleep)
+        await observer.clearAsleep()
+        var iterator = observer.transitions().makeAsyncIterator()
+        #expect(await iterator.next() == true)
+
+        observer.process(message: .willSleep)
+
+        #expect(observer.isAsleep() == true)
+        #expect(await iterator.next() == false)
+    }
+}

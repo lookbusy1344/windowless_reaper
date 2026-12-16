@@ -109,6 +109,8 @@ private struct AlwaysVisiblePowerState: SystemPowerStateObserver {
         }
     }
 
+    func refresh() {}
+
     func start() async {}
     func stop() async {}
 }
@@ -130,6 +132,8 @@ private struct NoopSleepWake: SleepWakeObserver {
             continuation.finish()
         }
     }
+
+    func clearAsleep() async {}
 
     func start() async {}
     func stop() async {}

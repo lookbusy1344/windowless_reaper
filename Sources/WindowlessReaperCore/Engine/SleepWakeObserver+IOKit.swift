@@ -84,8 +84,14 @@ public final class IOKitSleepWake: SleepWakeObserver {
 
     private let handles: Mutex<Handles> = Mutex(Handles())
     private let graceTickPending: Mutex<Bool> = Mutex(false)
-    private let asleep: Mutex<Bool> = Mutex(false)
-    private let waiters: Mutex<[UUID: AsyncStream<Bool>.Continuation]> = Mutex([:])
+    /// The sleep flag and its subscribers share one lock, so a subscriber
+    /// that reads the flag also receives every later change.
+    private struct Power {
+        var asleep = false
+        var waiters: [UUID: AsyncStream<Bool>.Continuation] = [:]
+    }
+
+    private let power: Mutex<Power> = Mutex(Power())
     private let queue: DispatchQueue
     private let logger: Logger
     private let registrar: any IOKitSystemPowerRegistering
@@ -141,10 +147,9 @@ public final class IOKitSleepWake: SleepWakeObserver {
             return captured
         }
         graceTickPending.withLock { $0 = false }
-        asleep.withLock { $0 = false }
-        let drained = waiters.withLock { w -> [AsyncStream<Bool>.Continuation] in
-            let copy = Array(w.values)
-            w.removeAll()
+        let drained = power.withLock { p -> [AsyncStream<Bool>.Continuation] in
+            let copy = Array(p.waiters.values)
+            p = Power()
             return copy
         }
         for w in drained {
@@ -162,11 +167,13 @@ public final class IOKitSleepWake: SleepWakeObserver {
     public func transitions() -> AsyncStream<Bool> {
         AsyncStream { continuation in
             let id = UUID()
-            let current = !asleep.withLock { $0 }
-            waiters.withLock { $0[id] = continuation }
+            let current = power.withLock { p -> Bool in
+                p.waiters[id] = continuation
+                return !p.asleep
+            }
             continuation.yield(current)
             continuation.onTermination = { [weak self] _ in
-                self?.waiters.withLock { $0[id] = nil }
+                self?.power.withLock { _ = $0.waiters.removeValue(forKey: id) }
             }
         }
     }
@@ -180,7 +187,12 @@ public final class IOKitSleepWake: SleepWakeObserver {
     }
 
     public func isAsleep() -> Bool {
-        asleep.withLock { $0 }
+        power.withLock { $0.asleep }
+    }
+
+    public func clearAsleep() async {
+        graceTickPending.withLock { $0 = true }
+        setAsleep(false)
     }
 
     var isRegistered: Bool {
@@ -223,50 +235,37 @@ public final class IOKitSleepWake: SleepWakeObserver {
             // deferring the state change loses nothing.
             logger.notice("iokit power: canSystemSleep (acknowledged, state unchanged)")
         case .willSleep:
-            let changed = asleep.withLock { current -> Bool in
-                let was = current
-                current = true
-                return !was
-            }
             logger.notice("iokit power: system will sleep (acknowledged)")
-            if changed {
-                broadcast(awake: false)
-            }
+            setAsleep(true)
         case .willPowerOn:
-            let changed = asleep.withLock { current -> Bool in
-                let was = current
-                current = false
-                return was
-            }
             graceTickPending.withLock { $0 = true }
             logger.notice("iokit power: system powered on (willPowerOn) — AX grace period")
-            if changed {
-                broadcast(awake: true)
-            }
+            setAsleep(false)
         case .hasPoweredOn:
-            let stillAsleep = asleep.withLock { current -> Bool in
-                let was = current
-                current = false
-                return was
-            }
-            if stillAsleep {
-                logger.warning("hasPoweredOn arrived while still marked asleep — willPowerOn likely missed")
-            }
             graceTickPending.withLock { $0 = true }
             logger.notice("iokit power: system powered on (hasPoweredOn) — AX grace period")
-            if stillAsleep {
-                broadcast(awake: true)
+            if setAsleep(false) {
+                logger.warning("hasPoweredOn arrived while still marked asleep — willPowerOn likely missed")
             }
         case .unknown(let raw):
             logger.notice("iokit power: unhandled message type 0x\(String(raw, radix: 16, uppercase: false))")
         }
     }
 
-    private func broadcast(awake: Bool) {
-        let snapshot = waiters.withLock { Array($0.values) }
-        for w in snapshot {
-            w.yield(awake)
+    /// Updates the flag and notifies the subscribers registered at the time
+    /// of the change. Returns `true` when the flag changed.
+    @discardableResult
+    private func setAsleep(_ value: Bool) -> Bool {
+        let notify = power.withLock { p -> [AsyncStream<Bool>.Continuation]? in
+            guard p.asleep != value else { return nil }
+            p.asleep = value
+            return Array(p.waiters.values)
         }
+        guard let notify else { return false }
+        for w in notify {
+            w.yield(!value)
+        }
+        return true
     }
 }
 

@@ -111,6 +111,7 @@ struct RunCommand: AsyncParsableCommand {
             clock: SystemClock(),
             sleepWake: CompositeSleepWakeObserver([NSWorkspaceSleepWake(), IOKitSleepWake()]),
             powerState: NSWorkspaceScreenWake(),
+            recheckClock: SystemClock(),
             pressure: SystemPowerPressure(),
             checkpointer: FileCheckpointer(url: FileCheckpointer.defaultURL()),
             permissionProbe: AccessibilityPermission(),

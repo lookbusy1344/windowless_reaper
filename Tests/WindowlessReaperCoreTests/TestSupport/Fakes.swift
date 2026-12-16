@@ -159,19 +159,40 @@ public actor FakeTerminator: Terminator {
 public final class FakePowerState: SystemPowerStateObserver {
     private struct State {
         var visible: Bool
+        var hardwareVisible: Bool
+        var refreshCount = 0
         var waiters: [UUID: AsyncStream<Bool>.Continuation] = [:]
     }
 
     private let _state: Mutex<State>
 
     public init(initiallyVisible: Bool = true) {
-        _state = Mutex(State(visible: initiallyVisible))
+        _state = Mutex(State(visible: initiallyVisible, hardwareVisible: initiallyVisible))
+    }
+
+    /// Changes the display state that `refresh()` reads, without a
+    /// notification. Models a missed `screensDidWake`.
+    public func setHardwareVisible(_ v: Bool) {
+        _state.withLock { $0.hardwareVisible = v }
+    }
+
+    public var refreshCount: Int {
+        _state.withLock { $0.refreshCount }
+    }
+
+    public func refresh() {
+        let hardware = _state.withLock { s -> Bool in
+            s.refreshCount += 1
+            return s.hardwareVisible
+        }
+        setVisible(hardware)
     }
 
     public func setVisible(_ v: Bool) {
         let snapshot = _state.withLock { s -> (changed: Bool, waiters: [AsyncStream<Bool>.Continuation]) in
             let changed = s.visible != v
             s.visible = v
+            s.hardwareVisible = v
             return (changed, Array(s.waiters.values))
         }
         if snapshot.changed {
@@ -301,6 +322,10 @@ public final class FakeSleepWake: SleepWakeObserver {
         }
     }
 
+    public func clearAsleep() async {
+        await simulateWake()
+    }
+
     public func consumeGraceTick() async -> Bool {
         state.withLock { s in
             let pending = s.graceTickPending
@@ -321,70 +346,6 @@ public final class FakeSleepWake: SleepWakeObserver {
                 return !s.asleep
             }
             continuation.yield(current)
-            continuation.onTermination = { [weak self] _ in
-                self?.state.withLock { $0.waiters[id] = nil }
-            }
-        }
-    }
-
-    /// Test-only: number of active transition subscribers.
-    public var waiterCount: Int {
-        state.withLock { $0.waiters.count }
-    }
-}
-
-/// Test-only `SleepWakeObserver` that does **not** yield the current state
-/// when a subscriber attaches. Tests drive emissions explicitly via `emit(_:)`,
-/// which makes the ordering of child events deterministic — required for
-/// reproducing races between observers that report sleep state at different
-/// times (e.g. IOKit vs NSWorkspace).
-public final class ManualSleepWake: SleepWakeObserver {
-    private struct State {
-        var asleep: Bool
-        var waiters: [UUID: AsyncStream<Bool>.Continuation] = [:]
-    }
-
-    private let state: Mutex<State>
-
-    public init(asleep: Bool) {
-        state = Mutex(State(asleep: asleep))
-    }
-
-    public func start() async {}
-    public func stop() async {
-        let drained = state.withLock { s -> [AsyncStream<Bool>.Continuation] in
-            let copy = Array(s.waiters.values)
-            s.waiters.removeAll()
-            return copy
-        }
-        for w in drained {
-            w.finish()
-        }
-    }
-
-    public func consumeGraceTick() async -> Bool {
-        false
-    }
-
-    public func isAsleep() async -> Bool {
-        state.withLock { $0.asleep }
-    }
-
-    /// Push a value to every active subscriber and update the recorded state.
-    public func emit(awake: Bool) async {
-        let waiters = state.withLock { s -> [AsyncStream<Bool>.Continuation] in
-            s.asleep = !awake
-            return Array(s.waiters.values)
-        }
-        for w in waiters {
-            w.yield(awake)
-        }
-    }
-
-    public func transitions() -> AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let id = UUID()
-            state.withLock { $0.waiters[id] = continuation }
             continuation.onTermination = { [weak self] _ in
                 self?.state.withLock { $0.waiters[id] = nil }
             }

@@ -38,6 +38,13 @@ public final class CompositeSleepWakeObserver: SleepWakeObserver {
         return anyPending
     }
 
+    /// Forwards to every child: the composite is awake only when all are.
+    public func clearAsleep() async {
+        for child in children {
+            await child.clearAsleep()
+        }
+    }
+
     /// Read-only and idempotent — short-circuits on the first asleep child.
     /// Unlike `consumeGraceTick`, there's no flag to drain.
     public func isAsleep() async -> Bool {
