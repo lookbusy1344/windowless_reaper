@@ -12,7 +12,7 @@ can correlate signals across them:
 
 | Label              | Source                                     | What it sees                                                                                                |
 | ------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `wreaper.power`    | `NSWorkspaceScreenWake`                    | `screensDidSleep` / `screensDidWake` — display power transitions.                                           |
+| `wreaper.power`    | `DisplayStatePoller`                       | `CGDisplayIsAsleep` on the main display, read every 2 s — display power transitions.                        |
 | `wreaper.sleepwake`| `NSWorkspaceSleepWake`                     | `willSleepNotification` / `didWakeNotification` — full user sleep/wake only.                                |
 | `wreaper.iokit-power` | `IOKitSleepWake`                        | `IORegisterForSystemPower` — kernel-level, fires for dark wake too.                                         |
 | `wreaper.engine`   | `ReaperEngine.tick`                        | Per-tick decisions, plus the `implicit wake detected` short-circuit when continuous-vs-suspending drift exceeds 5 s. |
@@ -68,8 +68,8 @@ longer the system was actually suspended.
 
 ### Display sleep without system sleep
 
-`screensDidSleepNotification` fires but no IOKit sleep arrives. The outer
-`run` loop suspends:
+The display poll reads the display as asleep, and no IOKit sleep arrives.
+The outer `run` loop suspends within one poll interval (2 s):
 
 ```
 notice wreaper.power: power state video=off
@@ -204,11 +204,12 @@ notice wreaper.sleepwake: system wake
 … (no `wreaper.power: video=on`) …
 ```
 
-**Diagnosis.** `NSWorkspaceScreenWake` subscribes to `screensDid…`
-notifications; macOS does *not* always emit a screen-power transition when
-the lid closes and the system goes directly to S3. The CPU-side notification
-path (NSWorkspace sleep/wake + IOKit) is what fires, and `wreaper.power`
-simply has nothing to observe.
+**Diagnosis.** `DisplayStatePoller` reads the display every 2 s, and its
+timer pauses during system sleep. When the lid closes, the system goes
+directly to S3 before a poll sees the display off. On wake, the display is
+on at the first poll, so the state does not change. The CPU-side
+notification path (NSWorkspace sleep/wake and IOKit) fires, and
+`wreaper.power` has no transition to log.
 
 **Fix paths.** None required for correctness — the redundancy is by design
 and the other two observers cover the case. Worth knowing only so that the

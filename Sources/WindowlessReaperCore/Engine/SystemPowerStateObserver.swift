@@ -16,8 +16,7 @@ public protocol SystemPowerStateObserver: Sendable {
     func transitions() -> AsyncStream<Bool>
 
     /// Reads the display state from the hardware and emits a transition if
-    /// it differs from the cached state. Recovers a missed screen
-    /// notification.
+    /// it differs from the cached state.
     func refresh()
 
     func start() async

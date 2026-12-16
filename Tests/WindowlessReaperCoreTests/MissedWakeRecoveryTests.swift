@@ -2,11 +2,11 @@ import Foundation
 import Testing
 import WindowlessReaperCore
 
-/// The engine parks in `waitUntilAwake` / `waitUntilVisible` until an
-/// observer reports a transition. A wake or screen-on notification that
-/// macOS does not deliver must not park the engine for good. While parked,
-/// the engine re-reads the display state on `recheckClock`. A display that
-/// is on proves a full wake, so a stale sleep flag is cleared.
+/// The engine parks in `waitUntilAwake` until a sleep/wake observer reports
+/// a wake. A wake notification that macOS does not deliver must not park the
+/// engine for good. While parked, the engine re-reads the display state on
+/// `recheckClock`. A display that is on proves a full wake, so a stale sleep
+/// flag is cleared.
 @Suite("Missed wake recovery", .timeLimit(.minutes(1)))
 struct MissedWakeRecoveryTests {
     private static let safari = BundleID("com.apple.Safari")
@@ -62,27 +62,6 @@ struct MissedWakeRecoveryTests {
         #expect(await AsyncWait.until { await rig.clock.subscriberCount > 0 }, "tick stream must start after the recheck")
         #expect(await sleepWake.isAsleep() == false)
         #expect(await AsyncWait.until { await rig.recheckClock.subscriberCount == 0 }, "recheck timer must stop once running")
-
-        task.cancel()
-        #expect(await AsyncWait.awaitCompletion(of: task))
-    }
-
-    @Test("missed screen-on notification recovers on the recheck")
-    func missedScreenWakeRecovers() async {
-        let powerState = FakePowerState(initiallyVisible: false)
-        let rig = makeRig(sleepWake: FakeSleepWake(), powerState: powerState)
-
-        let task = Task { await rig.engine.run() }
-        #expect(await AsyncWait.until { await rig.recheckClock.subscriberCount == 1 })
-
-        // Display comes on, but no screensDidWake notification arrives.
-        powerState.setHardwareVisible(true)
-        #expect(powerState.isUserVisible() == false)
-
-        await rig.recheckClock.advance(by: ReaperEngine.wakeRecheckInterval)
-
-        #expect(await AsyncWait.until { await rig.clock.subscriberCount > 0 }, "tick stream must start after the recheck")
-        #expect(await AsyncWait.until { await rig.enumerator.callCount >= 1 })
 
         task.cancel()
         #expect(await AsyncWait.awaitCompletion(of: task))

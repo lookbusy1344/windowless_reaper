@@ -6,21 +6,22 @@ import Foundation
 /// (tick loop ending, visibility lost, system asleep) are reviewable
 /// together.
 extension ReaperEngine {
+    /// Returns when the display is on, or on cancellation. The power-state
+    /// observer polls the display, so no recheck is necessary here.
     func waitUntilVisible() async {
-        await waitForTrue(powerState.transitions())
+        for await visible in powerState.transitions() where visible {
+            return
+        }
     }
 
+    /// Returns on the first wake, or on cancellation. While it waits,
+    /// `recheckHardware()` runs on each `recheckClock` tick, so a missed
+    /// wake notification delays the engine by one recheck interval.
     func waitUntilAwake() async {
-        await waitForTrue(sleepWake.transitions())
-    }
-
-    /// Returns on the first `true` from `transitions`, or on cancellation.
-    /// While it waits, `recheckHardware()` runs on each `recheckClock` tick,
-    /// so a missed notification delays the engine by one recheck interval.
-    private func waitForTrue(_ transitions: AsyncStream<Bool>) async {
+        let transitions = sleepWake.transitions()
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
-                for await value in transitions where value {
+                for await awake in transitions where awake {
                     return
                 }
             }

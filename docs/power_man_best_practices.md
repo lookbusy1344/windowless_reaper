@@ -1099,10 +1099,13 @@ backlog live in §§4.17–4.22.
   ORs the `NSWorkspace` and IOKit observers; each child also exposes
   a level-triggered `isAsleep()` flag the engine queries at tick
   start. See §4.19 for the all-children-must-report invariant.
-- **`NSWorkspace.screensDidSleep/Wake` gate on the outer loop.** The
-  outer run loop (`ReaperEngine.run`) suspends the tick stream when
-  the display is off — see §4.17 for the stronger willSleep teardown
-  that builds on this.
+- **Display-state gate on the outer loop.** `DisplayStatePoller` reads
+  `CGDisplayIsAsleep` every 2 s. macOS posts
+  `NSWorkspace.screensDidSleep/Wake` only to a process that runs
+  `NSApp.run()`, and the daemon does not run it. The outer run loop
+  (`ReaperEngine.run`) suspends the tick stream when the display is
+  off — see §4.17 for the stronger willSleep teardown that builds on
+  this.
 - **`IOAllowPowerChange` on `CanSystemSleep` / `WillSleep`.**
   Acknowledged promptly in `IOKitSleepWake.handleMessage` — no 30 s
   stall.

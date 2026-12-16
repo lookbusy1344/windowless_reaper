@@ -159,7 +159,6 @@ public actor FakeTerminator: Terminator {
 public final class FakePowerState: SystemPowerStateObserver {
     private struct State {
         var visible: Bool
-        var hardwareVisible: Bool
         var refreshCount = 0
         var waiters: [UUID: AsyncStream<Bool>.Continuation] = [:]
     }
@@ -167,13 +166,7 @@ public final class FakePowerState: SystemPowerStateObserver {
     private let _state: Mutex<State>
 
     public init(initiallyVisible: Bool = true) {
-        _state = Mutex(State(visible: initiallyVisible, hardwareVisible: initiallyVisible))
-    }
-
-    /// Changes the display state that `refresh()` reads, without a
-    /// notification. Models a missed `screensDidWake`.
-    public func setHardwareVisible(_ v: Bool) {
-        _state.withLock { $0.hardwareVisible = v }
+        _state = Mutex(State(visible: initiallyVisible))
     }
 
     public var refreshCount: Int {
@@ -181,18 +174,13 @@ public final class FakePowerState: SystemPowerStateObserver {
     }
 
     public func refresh() {
-        let hardware = _state.withLock { s -> Bool in
-            s.refreshCount += 1
-            return s.hardwareVisible
-        }
-        setVisible(hardware)
+        _state.withLock { $0.refreshCount += 1 }
     }
 
     public func setVisible(_ v: Bool) {
         let snapshot = _state.withLock { s -> (changed: Bool, waiters: [AsyncStream<Bool>.Continuation]) in
             let changed = s.visible != v
             s.visible = v
-            s.hardwareVisible = v
             return (changed, Array(s.waiters.values))
         }
         if snapshot.changed {
@@ -355,5 +343,37 @@ public final class FakeSleepWake: SleepWakeObserver {
     /// Test-only: number of active transition subscribers.
     public var waiterCount: Int {
         state.withLock { $0.waiters.count }
+    }
+}
+
+// MARK: - DisplayStateSource
+
+/// Display hardware state that a test sets directly.
+public final class FakeDisplayState: DisplayStateSource {
+    private struct State {
+        var awake: Bool
+        var readCount = 0
+    }
+
+    private let state: Mutex<State>
+
+    public init(awake: Bool) {
+        state = Mutex(State(awake: awake))
+    }
+
+    public func set(awake value: Bool) {
+        state.withLock { $0.awake = value }
+    }
+
+    /// Number of `isDisplayAwake()` calls, so a test can wait for a poll.
+    public var readCount: Int {
+        state.withLock { $0.readCount }
+    }
+
+    public func isDisplayAwake() -> Bool {
+        state.withLock { s in
+            s.readCount += 1
+            return s.awake
+        }
     }
 }

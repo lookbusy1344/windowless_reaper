@@ -19,20 +19,6 @@ struct ObserverLifecycleIdempotenceTests {
         #expect(observer.activeTokenCount == 0)
     }
 
-    @Test("NSWorkspaceScreenWake.start() is idempotent")
-    func nsWorkspaceScreenWakeStartIsIdempotent() async {
-        let observer = NSWorkspaceScreenWake()
-
-        await observer.start()
-        #expect(observer.activeTokenCount == 2)
-
-        await observer.start()
-        #expect(observer.activeTokenCount == 2)
-
-        await observer.stop()
-        #expect(observer.activeTokenCount == 0)
-    }
-
     @Test("IOKitSleepWake.start() is idempotent")
     func iokitSleepWakeStartIsIdempotent() async {
         let registrar = RecordingIOKitRegistrar()

@@ -15,8 +15,8 @@ public actor ReaperEngine {
     let clock: any Clock
     let sleepWake: any SleepWakeObserver
     let powerState: any SystemPowerStateObserver
-    /// Drives the hardware recheck while the engine waits for a wake or
-    /// screen-on transition. Nil disables the recheck.
+    /// Drives the hardware recheck while the engine waits for a wake
+    /// transition. Nil disables the recheck.
     let recheckClock: (any Clock)?
     let pressure: any PowerPressureObserver
     let checkpointer: (any Checkpointer)?
@@ -41,8 +41,8 @@ public actor ReaperEngine {
     static let healthLogInterval: Swift.Duration = .seconds(3600)
 
     /// Interval of the display-state recheck while the engine waits for a
-    /// wake or screen-on transition. Bounds the delay after a missed
-    /// notification. The timer fires only in full wake or dark wake.
+    /// wake transition. Bounds the delay after a missed wake notification.
+    /// The timer fires only in full wake or dark wake.
     public static let wakeRecheckInterval = Duration(seconds: 60)
 
     /// Last observed instants, used to detect implicit suspensions. Nil

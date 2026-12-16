@@ -110,7 +110,7 @@ struct RunCommand: AsyncParsableCommand {
             terminator: NSRunningApplicationTerminator(),
             clock: SystemClock(),
             sleepWake: CompositeSleepWakeObserver([NSWorkspaceSleepWake(), IOKitSleepWake()]),
-            powerState: NSWorkspaceScreenWake(),
+            powerState: DisplayStatePoller(),
             recheckClock: SystemClock(),
             pressure: SystemPowerPressure(),
             checkpointer: FileCheckpointer(url: FileCheckpointer.defaultURL()),

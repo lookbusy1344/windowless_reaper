@@ -12,7 +12,7 @@ import Synchronization
 ///
 /// State is held in a `Mutex` rather than actor-isolated so `transitions()`
 /// (called from inside `ReaperEngine`'s task group) does not require an
-/// actor hop on the hot path, matching the shape of `NSWorkspaceScreenWake`
+/// actor hop on the hot path, matching the shape of `DisplayStatePoller`
 /// and `IOKitSleepWake`.
 public final class NSWorkspaceSleepWake: SleepWakeObserver {
     private struct State {
